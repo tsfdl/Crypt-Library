@@ -1,6 +1,14 @@
 plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
+}
+
+jarJar.enable()
+
+mixin {
+    add sourceSets.main, 'crypt_library.refmap.json'
+    config 'crypt_library.mixins.json'
 }
 
 group = mod_group_id
@@ -37,6 +45,13 @@ dependencies {
     // Supply libs/goety-2.5.61.1.jar locally. Goety requires Curios at runtime.
     implementation fg.deobf("local.goety:goety:${goety_version}")
     runtimeOnly fg.deobf("maven.modrinth:vvuO3ImH:${curios_version_id}")
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.5'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.5'
+    runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.5'
+    jarJar('io.github.llamalad7:mixinextras-forge:[0.5.5,0.6)') {
+        jarJar.pin(it, '0.5.5')
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

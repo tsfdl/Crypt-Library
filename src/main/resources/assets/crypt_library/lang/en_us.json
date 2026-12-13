@@ -1,0 +1,14 @@
+{
+  "attribute.name.goety.ill_discount": "Magic Discount",
+  "attribute.name.goety.ill_potency": "Magic Potency",
+  "attribute.name.goety.abyss_casting_speed": "Abyss Casting Speed",
+  "attribute.name.goety.frost_casting_speed": "Frost Casting Speed",
+  "attribute.name.goety.geomancy_casting_speed": "Geomancy Casting Speed",
+  "attribute.name.goety.necromancy_casting_speed": "Necromancy Casting Speed",
+  "attribute.name.goety.nether_casting_speed": "Nether Casting Speed",
+  "attribute.name.goety.storm_casting_speed": "Storm Casting Speed",
+  "attribute.name.goety.void_casting_speed": "Void Casting Speed",
+  "attribute.name.goety.wild_casting_speed": "Wild Casting Speed",
+  "attribute.name.goety.wind_casting_speed": "Wind Casting Speed",
+  "attribute.name.goety.ill_casting_speed": "Illager Casting Speed"
+}

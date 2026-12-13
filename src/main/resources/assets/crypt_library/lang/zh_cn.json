@@ -1,0 +1,14 @@
+{
+  "attribute.name.goety.ill_discount": "灾厄减耗",
+  "attribute.name.goety.ill_potency": "灾厄法强",
+  "attribute.name.goety.abyss_casting_speed": "深渊施法加速",
+  "attribute.name.goety.frost_casting_speed": "霜冻施法加速",
+  "attribute.name.goety.geomancy_casting_speed": "占卜施法加速",
+  "attribute.name.goety.necromancy_casting_speed": "死灵施法加速",
+  "attribute.name.goety.nether_casting_speed": "下界施法加速",
+  "attribute.name.goety.storm_casting_speed": "风暴施法加速",
+  "attribute.name.goety.void_casting_speed": "虚空施法加速",
+  "attribute.name.goety.wild_casting_speed": "荒野施法加速",
+  "attribute.name.goety.wind_casting_speed": "烈风施法加速",
+  "attribute.name.goety.ill_casting_speed": "灾厄施法加速"
+}
