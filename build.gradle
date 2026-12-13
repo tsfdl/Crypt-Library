@@ -44,7 +44,8 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     // Supply libs/goety-2.5.61.1.jar locally. Goety requires Curios at runtime.
     implementation fg.deobf("local.goety:goety:${goety_version}")
-    runtimeOnly fg.deobf("maven.modrinth:vvuO3ImH:${curios_version_id}")
+    // OminousCharmItem inherits ICurioItem, so javac also needs the existing Curios dependency.
+    implementation fg.deobf("maven.modrinth:vvuO3ImH:${curios_version_id}")
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.5'
     compileOnly 'io.github.llamalad7:mixinextras-common:0.5.5'
