@@ -6,7 +6,8 @@ import net.minecraftforge.fml.common.Mod;
 public final class CryptLibrary {
     public static final String MOD_ID = "crypt_library";
 
-    public CryptLibrary() {
+    public CryptLibrary(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
         CryptSpellAttributes.init();
+        FangsHeadRegistry.init(context);
     }
 }
