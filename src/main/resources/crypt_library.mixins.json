@@ -6,5 +6,6 @@
   "refmap": "crypt_library.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["SpellInterfaceMixin", "WandConditionMixin", "WandCastMixin", "RevelationCastMixin", "WandTargetMixin", "WandBalanceMixin", "SummonMixin",
-    "MinionSummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin"]
+    "MinionSummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin",
+    "ApostleSmiteMixin", "ObsidianMonolithEfficiencyMixin"]
 }
