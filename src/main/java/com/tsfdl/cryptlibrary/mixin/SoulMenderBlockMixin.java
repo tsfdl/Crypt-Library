@@ -13,7 +13,7 @@ abstract class SoulMenderBlockMixin {
     // Goety checks the held stack before placeItem; there is no shared admission event.
     // Keep its damage check, totem path and creative copy on both sides of the interaction.
     @ModifyExpressionValue(method = "use", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/item/ItemStack;isRepairable()Z", remap = false), require = 1, allow = 1)
+            target = "Lnet/minecraft/world/item/ItemStack;isRepairable()Z", remap = false), require = 0, allow = 1)
     private boolean cryptLibrary$heldRepairable(boolean original, @Local(ordinal = 0) ItemStack held) {
         return original || SoulMenderEligibility.matchesAdditional(held);
     }

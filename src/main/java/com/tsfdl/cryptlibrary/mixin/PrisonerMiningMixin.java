@@ -16,12 +16,12 @@ abstract class PrisonerMiningMixin {
     // Only extend Goety's pickaxe test. mobInteract also tests grimoires first.
     private static final String TEST = "Lnet/minecraft/world/item/ItemStack;is(Lnet/minecraft/tags/TagKey;)Z";
 
-    @WrapOperation(method = "mobInteract", at = @At(value = "INVOKE", target = TEST, ordinal = 1), require = 1, allow = 1)
+    @WrapOperation(method = "mobInteract", at = @At(value = "INVOKE", target = TEST, ordinal = 1), require = 0, allow = 1)
     private boolean cryptLibrary$offer(ItemStack stack, TagKey<Item> tag, Operation<Boolean> original) {
         return original.call(stack, tag) || (tag == ItemTags.PICKAXES && PrisonerMiningEligibility.matchesAdditional(stack));
     }
 
-    @WrapOperation(method = "wantsToPickUp", at = @At(value = "INVOKE", target = TEST), require = 1, allow = 1)
+    @WrapOperation(method = "wantsToPickUp", at = @At(value = "INVOKE", target = TEST), require = 0, allow = 1)
     private boolean cryptLibrary$pickup(ItemStack stack, TagKey<Item> tag, Operation<Boolean> original) {
         return original.call(stack, tag) || (tag == ItemTags.PICKAXES && PrisonerMiningEligibility.matchesAdditional(stack));
     }

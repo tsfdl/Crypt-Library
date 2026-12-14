@@ -12,7 +12,7 @@ abstract class PrisonerChestMixin {
     // Goety 2.5.61.1 installs its own filter in this constructor. Extend it once
     // after initialization without targeting a compiler-generated lambda name.
     @Inject(method = "<init>(Lcom/Polarice3/Goety/common/entities/ally/illager/raider/Prisoner;)V",
-            at = @At("RETURN"), remap = false, require = 1, allow = 1)
+            at = @At("RETURN"), remap = false, require = 0, allow = 1)
     private void cryptLibrary$extendChestFilter(CallbackInfo ci) {
         var goal = (Prisoner.PrisonerGetPickChestGoal<?>) (Object) this;
         goal.chestPredicate = goal.chestPredicate.or(PrisonerMiningEligibility::matchesAdditional);

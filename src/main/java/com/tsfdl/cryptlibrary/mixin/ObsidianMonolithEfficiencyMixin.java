@@ -16,7 +16,7 @@ abstract class ObsidianMonolithEfficiencyMixin {
     // Goety 2.5.61.1 keeps the original amount in slot 2 and resolved efficiency in slot 4 here.
     @Expression("@(? * (2.0 + ? / 2.0))")
     @ModifyExpressionValue(method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
-            at = @At("MIXINEXTRAS:EXPRESSION"), require = 1, allow = 1)
+            at = @At("MIXINEXTRAS:EXPRESSION"), require = 0, allow = 1)
     private float cryptLibrary$efficiency(float result, DamageSource source, float amount,
                                            @Local(index = 4) int efficiency) {
         var event = new ObsidianMonolithEfficiencyEvent((AbstractObsidianMonolith) (Object) this,
