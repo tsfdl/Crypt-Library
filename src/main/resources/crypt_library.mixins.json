@@ -5,5 +5,6 @@
   "plugin": "com.tsfdl.cryptlibrary.mixin.CryptMixinPlugin",
   "refmap": "crypt_library.refmap.json",
   "compatibilityLevel": "JAVA_17",
-  "mixins": ["SpellInterfaceMixin", "WandConditionMixin", "WandCastMixin", "RevelationCastMixin", "WandTargetMixin", "WandBalanceMixin", "SummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin"]
+  "mixins": ["SpellInterfaceMixin", "WandConditionMixin", "WandCastMixin", "RevelationCastMixin", "WandTargetMixin", "WandBalanceMixin", "SummonMixin",
+    "MinionSummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin"]
 }

@@ -35,7 +35,23 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-        if (mixin.endsWith(".SpellInterfaceMixin")) {
+        if (mixin.endsWith(".MinionSummonMixin")) {
+            // Vex and Scorch skip buffSummon. No Forge callback carries the spell here;
+            // patch the shared interface default once, before its own conditional logic.
+            for (MethodNode method : node.methods) {
+                if (!method.name.equals("SummonSap") || !method.desc.equals("(" + CASTER + CASTER + ")V")
+                        || (method.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) != 0
+                        || method.instructions.size() == 0) continue;
+                var code = new InsnList();
+                for (int slot = 0; slot <= 2; slot++) code.add(new VarInsnNode(Opcodes.ALOAD, slot));
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, LIB + "WandSummonEvent", "onMinionSummon",
+                        "(L" + SPELL + ";" + CASTER + CASTER + ")V", false));
+                method.instructions.insert(code);
+                method.maxStack = Math.max(method.maxStack, 3);
+                return;
+            }
+            LogUtils.getLogger().warn("Crypt Library: missing SummonSap default on {}, retaining original", node.name);
+        } else if (mixin.endsWith(".SpellInterfaceMixin")) {
             var code = new InsnList();
             code.add(new VarInsnNode(Opcodes.ALOAD, 0));
             code.add(new VarInsnNode(Opcodes.ALOAD, 1));

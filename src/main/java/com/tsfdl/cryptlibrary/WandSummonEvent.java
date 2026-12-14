@@ -1,6 +1,7 @@
 package com.tsfdl.cryptlibrary;
 
 import com.Polarice3.Goety.api.magic.ISpell;
+import com.Polarice3.Goety.common.entities.neutral.Minion;
 import com.Polarice3.Goety.common.magic.SpellStat;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -36,7 +37,16 @@ public final class WandSummonEvent extends Event {
     public ISpell getSpell() { return cast.spell; }
     public SpellStat getStats() { return cast.stats; }
     public EntityType<?> getSummonedType() { return summoned.getType(); }
+    /** SummonSap has no final potency argument; there this is the cast's SpellStat value only. */
     public int getPotency() { return potency; }
+
+    public static void onMinionSummon(ISpell spell, LivingEntity caster, LivingEntity summoned) {
+        if (!(summoned instanceof Minion minion) || caster == null || minion.isAddedToWorld()
+                || minion.isRemoved() || !(minion.level() instanceof ServerLevel level)
+                || !caster.getUUID().equals(minion.getOwnerId())) return;
+        var cast = CastContext.match(level, caster, spell);
+        if (cast != null) fire(level, caster, spell, minion, cast.stats.getPotency());
+    }
 
     public void addBuff(MobEffectInstance effect) {
         checkOpen();
@@ -97,6 +107,7 @@ public final class WandSummonEvent extends Event {
     public static void fire(ServerLevel level, LivingEntity caster, ISpell spell, LivingEntity summon, int potency) {
         var cast = CastContext.match(level, caster, spell);
         if (cast == null || summon.level() != level) return;
+        if (summon instanceof Minion && !cast.claimMinion(summon)) return;
         var event = new WandSummonEvent(cast, summon, potency);
         try {
             MinecraftForge.EVENT_BUS.post(event);

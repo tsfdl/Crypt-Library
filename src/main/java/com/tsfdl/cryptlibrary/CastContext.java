@@ -14,6 +14,17 @@ public final class CastContext {
     final ItemStack wand;
     final ISpell spell;
     final SpellStat stats;
+    private java.util.IdentityHashMap<LivingEntity, Boolean> notifiedMinions;
+
+    // Shared by buffSummon and SummonSap, never shared across nested casts.
+    boolean claimMinion(LivingEntity entity) {
+        if (notifiedMinions == null) notifiedMinions = new java.util.IdentityHashMap<>();
+        return notifiedMinions.put(entity, Boolean.TRUE) == null;
+    }
+
+    void finish() {
+        notifiedMinions = null;
+    }
 
     private CastContext(ServerLevel level, LivingEntity caster, ItemStack wand, ISpell spell, SpellStat stats) {
         this.level = level;
@@ -25,8 +36,10 @@ public final class CastContext {
 
     public static Scope enter(ServerLevel level, LivingEntity caster, ItemStack wand, ISpell spell, SpellStat stats) {
         var previous = CURRENT.get();
-        CURRENT.set(new CastContext(level, caster, wand, spell, stats));
+        var active = new CastContext(level, caster, wand, spell, stats);
+        CURRENT.set(active);
         return () -> {
+            active.finish();
             if (previous == null) CURRENT.remove();
             else CURRENT.set(previous);
         };
