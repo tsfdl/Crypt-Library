@@ -1,4 +1,12 @@
 {
+  "attribute.name.crypt_library.elemental_resistance": "Elemental Resistance",
+  "attribute.name.crypt_library.fire_resistance": "Fire Resistance",
+  "attribute.name.crypt_library.magic_fire_resistance": "Magic Fire Resistance",
+  "attribute.name.crypt_library.hellfire_resistance": "Hellfire Resistance",
+  "attribute.name.crypt_library.frost_resistance": "Frost Resistance",
+  "attribute.name.crypt_library.shock_resistance": "Shock Resistance",
+  "attribute.name.crypt_library.water_resistance": "Water Resistance",
+  "attribute.name.crypt_library.soul_resistance": "Soul Resistance",
   "attribute.name.goety.ill_discount": "Magic Discount",
   "attribute.name.goety.ill_potency": "Magic Potency",
   "attribute.name.goety.abyss_casting_speed": "Abyss Casting Speed",

@@ -8,6 +8,7 @@ public final class CryptLibrary {
 
     public CryptLibrary(net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext context) {
         CryptSpellAttributes.init();
+        CryptResistances.init(context.getModEventBus());
         FangsHeadRegistry.init(context);
     }
 }

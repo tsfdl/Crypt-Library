@@ -1,4 +1,12 @@
 {
+  "attribute.name.crypt_library.elemental_resistance": "元素抗性",
+  "attribute.name.crypt_library.fire_resistance": "火焰抗性",
+  "attribute.name.crypt_library.magic_fire_resistance": "魔法火焰抗性",
+  "attribute.name.crypt_library.hellfire_resistance": "狱火抗性",
+  "attribute.name.crypt_library.frost_resistance": "冰霜抗性",
+  "attribute.name.crypt_library.shock_resistance": "雷电抗性",
+  "attribute.name.crypt_library.water_resistance": "水系抗性",
+  "attribute.name.crypt_library.soul_resistance": "灵魂抗性",
   "attribute.name.goety.ill_discount": "灾厄减耗",
   "attribute.name.goety.ill_potency": "灾厄法强",
   "attribute.name.goety.abyss_casting_speed": "深渊施法加速",
