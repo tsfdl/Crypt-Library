@@ -1,5 +1,7 @@
 package com.tsfdl.cryptlibrary.mixin;
 
+import com.tsfdl.cryptlibrary.PrisonerMiningPatch;
+
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.fml.loading.LoadingModList;
 import org.objectweb.asm.Opcodes;
@@ -35,7 +37,9 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
     }
 
     @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-        if (mixin.endsWith(".MinionSummonMixin")) {
+        if (mixin.endsWith(".PrisonerMiningMixin")) {
+            PrisonerMiningPatch.apply(node);
+        } else if (mixin.endsWith(".MinionSummonMixin")) {
             // Vex and Scorch skip buffSummon. No Forge callback carries the spell here;
             // patch the shared interface default once, before its own conditional logic.
             for (MethodNode method : node.methods) {
