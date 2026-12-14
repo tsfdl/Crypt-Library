@@ -8,7 +8,7 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": ["SpellInterfaceMixin", "WandConditionMixin", "WandCastMixin", "WandTargetMixin", "WandBalanceMixin", "SummonMixin",
     "MinionSummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin",
-    "ApostleSmiteMixin", "ObsidianMonolithEfficiencyMixin", "FangsHeadMixin", "SwordProjectileMixin",
+    "ApostleSmiteMixin", "ObsidianMonolithEfficiencyMixin", "FangsHeadMixin", "SwordProjectileMixin", "RobeEventsMixin",
     "SoulMenderBlockMixin", "SoulMenderBlockEntityMixin",
     "PrisonerMiningMixin", "PrisonerMiningGoalMixin", "PrisonerChestMixin", "PrisonerListenerMixin"]
 }

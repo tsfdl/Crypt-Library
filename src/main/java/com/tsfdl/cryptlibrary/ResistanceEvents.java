@@ -1,41 +1,71 @@
 package com.tsfdl.cryptlibrary;
 
-import com.Polarice3.Goety.init.ModTags.DamageTypes;
+import com.Polarice3.Goety.config.MainConfig;
+import com.Polarice3.Goety.utils.LichdomHelper;
+import com.Polarice3.Goety.utils.MobUtil;
+import com.Polarice3.Goety.utils.ModDamageSource;
+import com.tsfdl.cryptlibrary.CryptResistances.Reduction;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
 
-@Mod.EventBusSubscriber(modid = CryptLibrary.MOD_ID)
+/** Called only from the corresponding Goety robe branch, never as a second Forge listener. */
 public final class ResistanceEvents {
     private ResistanceEvents() {}
-
-    // Use the current pre-armor amount at default priority, independently of Goety's robe handler.
-    @SubscribeEvent
-    public static void onHurt(LivingHurtEvent event) {
-        LivingEntity target = event.getEntity();
-        float amount = event.getAmount();
-        if (target.level().isClientSide || amount <= 0) return;
-
-        var source = event.getSource();
-        double reduction = 0;
-        // Parent and child tags both contribute; membership is resolved against live datapack tags.
-        if (source.is(DamageTypes.ELEMENTAL)) reduction += value(target, CryptResistances.ELEMENTAL.get());
-        if (source.is(DamageTypes.FIRE_ATTACKS)) reduction += value(target, CryptResistances.FIRE.get());
-        if (source.is(DamageTypes.MAGIC_FIRE)) reduction += value(target, CryptResistances.MAGIC_FIRE.get());
-        if (source.is(DamageTypes.HELLFIRE)) reduction += value(target, CryptResistances.HELLFIRE.get());
-        if (source.is(DamageTypes.FROST_ATTACKS)) reduction += value(target, CryptResistances.FROST.get());
-        if (source.is(DamageTypes.SHOCK_ATTACKS)) reduction += value(target, CryptResistances.SHOCK.get());
-        if (source.is(DamageTypes.WATER_ATTACKS)) reduction += value(target, CryptResistances.WATER.get());
-        if (source.is(DamageTypes.SOUL)) reduction += value(target, CryptResistances.SOUL.get());
-
-        // Floor only the remaining damage, not the attributes. Do not cancel the event.
-        if (reduction > 0) event.setAmount((float) (amount * Math.max(0.0, 1.0 - reduction)));
-    }
 
     private static double value(LivingEntity target, Attribute attribute) {
         var instance = target.getAttribute(attribute);
         return instance == null ? 0 : instance.getValue();
+    }
+
+    public static float worn(LivingHurtEvent event, Reduction group, float remaining) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide) return remaining;
+        double extra = value(target, group.robe().get()) + value(target, group.unbound().get());
+        if (!(extra > 0)) return remaining;
+        // Goety subtracts integer percentages in float. Recover only exact native forms
+        // so 90% + 10% leaves no positive hit, without rounding arbitrary modded factors.
+        int percent = Math.round((1F - remaining) * 100F);
+        double base = remaining;
+        if (percent >= 0 && percent <= 100 && remaining == 1F - percent / 100F) {
+            base = (100 - percent) / 100.0;
+        }
+        return (float) remainingFraction(base, extra);
+    }
+
+    // Allow one ULP for accumulated attribute modifiers, with or without a robe.
+    private static double remainingFraction(double base, double extra) {
+        double result = base - extra;
+        return result <= Math.ulp(base) ? 0.0 : result;
+    }
+
+    // Mirror only the damage conditions from RobeEvents.HurtEvent, never its equipment side effects.
+    public static float withoutRobe(LivingHurtEvent event, Reduction group, float damage) {
+        LivingEntity target = event.getEntity();
+        if (target.level().isClientSide || damage <= 0) return damage;
+        double extra = value(target, group.unbound().get());
+        if (!(extra > 0)) return damage;
+        var source = event.getSource();
+        boolean applies;
+        if (group == CryptResistances.FROST) {
+            applies = ModDamageSource.freezeAttacks(source) || source.is(DamageTypeTags.IS_FREEZING);
+        } else if (group == CryptResistances.DROWNING) {
+            applies = source.is(DamageTypeTags.IS_DROWNING);
+        } else if (group == CryptResistances.FIRE) {
+            applies = source.is(DamageTypeTags.IS_FIRE) || ModDamageSource.isMagicFire(source);
+        } else if (group == CryptResistances.HELLFIRE) {
+            // The caller has already selected this branch using hellfireAttacks.
+            applies = true;
+        } else if (group == CryptResistances.CASTING) {
+            applies = MobUtil.isSpellCasting(target);
+        } else if (group == CryptResistances.SHOCK) {
+            applies = ModDamageSource.shockAttacks(source) || source.is(DamageTypes.LIGHTNING_BOLT);
+        } else {
+            applies = group == CryptResistances.MAGIC && source.is(DamageTypeTags.WITCH_RESISTANT_TO)
+                    && !(LichdomHelper.isLich(target) && MainConfig.LichMagicResist.get());
+        }
+        return applies ? (float) (damage * remainingFraction(1.0, extra)) : damage;
     }
 }

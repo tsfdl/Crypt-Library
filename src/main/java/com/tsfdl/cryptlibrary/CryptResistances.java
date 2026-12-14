@@ -13,14 +13,21 @@ public final class CryptResistances {
     private static final DeferredRegister<Attribute> ATTRIBUTES =
             DeferredRegister.create(ForgeRegistries.ATTRIBUTES, CryptLibrary.MOD_ID);
 
-    public static final RegistryObject<Attribute> ELEMENTAL = register("elemental_resistance");
-    public static final RegistryObject<Attribute> FIRE = register("fire_resistance");
-    public static final RegistryObject<Attribute> MAGIC_FIRE = register("magic_fire_resistance");
-    public static final RegistryObject<Attribute> HELLFIRE = register("hellfire_resistance");
-    public static final RegistryObject<Attribute> FROST = register("frost_resistance");
-    public static final RegistryObject<Attribute> SHOCK = register("shock_resistance");
-    public static final RegistryObject<Attribute> WATER = register("water_resistance");
-    public static final RegistryObject<Attribute> SOUL = register("soul_resistance");
+    /** Both entries share one native multiplier. Only unbound works without the robe. */
+    public record Reduction(RegistryObject<Attribute> robe, RegistryObject<Attribute> unbound) {}
+
+    public static final Reduction FROST = pair("frost");
+    public static final Reduction DROWNING = pair("drowning");
+    public static final Reduction FIRE = pair("fire");
+    public static final Reduction HELLFIRE = pair("hellfire");
+    public static final Reduction SHOCK = pair("shock");
+    public static final Reduction MAGIC = pair("magic");
+    public static final Reduction CASTING = pair("casting");
+
+    private static Reduction pair(String group) {
+        return new Reduction(register("robe_" + group + "_resistance"),
+                register("unbound_" + group + "_resistance"));
+    }
 
     private CryptResistances() {}
 
