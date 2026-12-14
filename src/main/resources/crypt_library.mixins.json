@@ -9,5 +9,6 @@
   "mixins": ["SpellInterfaceMixin", "WandConditionMixin", "WandCastMixin", "WandTargetMixin", "WandBalanceMixin", "SummonMixin",
     "MinionSummonMixin", "PhantomSummonMixin", "OffhandStaffMixin", "OminousCharmActivateMixin",
     "ApostleSmiteMixin", "ObsidianMonolithEfficiencyMixin", "FangsHeadMixin",
+    "SoulMenderBlockMixin", "SoulMenderBlockEntityMixin",
     "PrisonerMiningMixin", "PrisonerMiningGoalMixin", "PrisonerChestMixin", "PrisonerListenerMixin"]
 }
