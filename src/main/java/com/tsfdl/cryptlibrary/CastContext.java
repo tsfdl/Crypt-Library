@@ -45,6 +45,16 @@ public final class CastContext {
         };
     }
 
+    // A non-wand relay may reuse the outer spell and caster. Hide, but do not finish, that cast.
+    static Scope suspend() {
+        var previous = CURRENT.get();
+        CURRENT.remove();
+        return () -> {
+            if (previous == null) CURRENT.remove();
+            else CURRENT.set(previous);
+        };
+    }
+
     static CastContext match(ServerLevel level, LivingEntity caster, ISpell spell) {
         var active = CURRENT.get();
         return active != null && active.level == level && active.caster == caster && active.spell == spell ? active : null;

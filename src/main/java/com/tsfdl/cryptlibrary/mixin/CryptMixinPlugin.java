@@ -32,7 +32,6 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".WandCastMixin")) return fixVersion == null;
-        if (mixin.endsWith(".RevelationCastMixin")) return "4.9".equals(fixVersion);
         return true;
     }
 
