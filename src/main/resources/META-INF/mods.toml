@@ -10,7 +10,7 @@ displayName="墓穴图书馆"
 [[dependencies.${mod_id}]]
 modId="forge"
 mandatory=true
-versionRange="[${forge_version}]"
+versionRange="[${forge_version},48)"
 ordering="NONE"
 side="BOTH"
 

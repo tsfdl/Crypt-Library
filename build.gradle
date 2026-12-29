@@ -9,6 +9,8 @@ jarJar.enable()
 mixin {
     add sourceSets.main, 'crypt_library.refmap.json'
     config 'crypt_library.mixins.json'
+    // 兼容注入使用独立包，避免将普通 compat 类纳入 Mixin 专用包。
+    config 'crypt_library.revelationfix.mixins.json'
 }
 
 group = mod_group_id
@@ -22,6 +24,8 @@ minecraft {
     runs {
         configureEach {
             workingDirectory project.file("run/${name}")
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
             mods {
                 "${mod_id}" { source sourceSets.main }
             }
@@ -42,7 +46,7 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    // Supply libs/goety-2.5.61.1.jar locally. Goety requires Curios at runtime.
+    // Supply libs/goety-${goety_version}.jar locally. Goety requires Curios at runtime.
     implementation fg.deobf("local.goety:goety:${goety_version}")
     // OminousCharmItem inherits ICurioItem, so javac also needs the existing Curios dependency.
     implementation fg.deobf("maven.modrinth:vvuO3ImH:${curios_version_id}")
