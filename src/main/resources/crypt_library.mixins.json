@@ -8,12 +8,38 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "common.attribute.extension.SpellInterfaceMixin",
+    "common.attribute.extension.RobeEventsMixin",
+    "common.block.compatibility.SoulMenderBlockMixin",
+    "common.block.compatibility.SoulMenderBlockEntityMixin",
+    "common.entity.compatibility.PrisonerMiningMixin",
+    "common.entity.compatibility.PrisonerMiningGoalMixin",
+    "common.entity.compatibility.PrisonerListenerMixin",
+    "common.entity.compatibility.PrisonerChestMixin",
+    "common.entity.compatibility.ApostleSmiteMixin",
+    "common.entity.compatibility.ObsidianMonolithEfficiencyMixin",
+    "common.item.equipment.compatibility.OffhandStaffMixin",
+    "common.item.equipment.compatibility.OminousCharmActivateMixin",
+    "common.item.equipment.compatibility.WandBindingMixin",
+    "common.item.equipment.compatibility.WandCastingMixin",
+    "common.item.equipment.compatibility.WandCircleMixin",
+    "common.item.equipment.compatibility.WandHandlerMixin",
+    "common.item.equipment.compatibility.WandLookupMixin",
+    "common.item.equipment.compatibility.WandSpellMixin",
+    "common.item.equipment.compatibility.WandTagMixin",
     "common.spell.casting.WandConditionMixin",
     "common.spell.casting.WandBalanceMixin",
     "common.spell.casting.WandCastMixin",
     "common.spell.casting.WandTargetMixin",
+    "common.spell.compatibility.FangsHeadMixin",
+    "common.spell.compatibility.SwordProjectileMixin",
     "common.spell.summon.SummonMixin",
     "common.spell.summon.MinionSummonMixin",
     "common.spell.summon.PhantomSummonMixin"
+  ],
+  "client": [
+    "client.item.equipment.compatibility.WandBeamMixin",
+    "client.item.equipment.compatibility.WandInputMixin",
+    "client.item.equipment.compatibility.WandMenuMixin",
+    "client.item.equipment.compatibility.WandOverlayMixin"
   ]
 }

@@ -1,6 +1,7 @@
 package com.tsfdl.cryptlibrary.mixin;
 
 import com.mojang.logging.LogUtils;
+import com.tsfdl.cryptlibrary.coremod.patch.PrisonerMiningPatch;
 import java.util.List;
 import java.util.Set;
 import net.minecraftforge.fml.loading.LoadingModList;
@@ -10,12 +11,15 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.util.Annotations;
 
 public final class CryptMixinPlugin implements IMixinConfigPlugin {
+    private static final String PRISONER_MIXIN =
+            "com.tsfdl.cryptlibrary.mixin.common.entity.compatibility.PrisonerMiningMixin";
     private static final String SUMMON_MIXIN =
             "com.tsfdl.cryptlibrary.mixin.common.spell.summon.MinionSummonMixin";
     private static final String SUMMON_HOOKS =
@@ -40,6 +44,10 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
     private static final String CASTER = "Lnet/minecraft/world/entity/LivingEntity;";
     private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
     private static final String SPELL = "com/Polarice3/Goety/api/magic/ISpell";
+    private static final String WAND = "com/Polarice3/Goety/api/items/magic/IWand";
+    private static final String SCHOOL = "Lcom/Polarice3/Goety/api/magic/SpellType;";
+    private static final String WAND_REGISTRY =
+            "com/tsfdl/cryptlibrary/common/item/equipment/compatibility/WandRegistry";
     private static final String ARGUMENTS = CASTER + STACK + "L" + SPELL + ";";
     private static final String CONDITION = "(Lnet/minecraft/server/level/ServerLevel;" + CASTER + ")Z";
 
@@ -67,13 +75,16 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-        if (SUMMON_MIXIN.equals(mixin)) {
+        if (PRISONER_MIXIN.equals(mixin)) {
+            PrisonerMiningPatch.apply(node);
+        } else if (SUMMON_MIXIN.equals(mixin)) {
             injectSummonSap(node);
         } else if (GHAST_MIXIN.equals(mixin)) {
             if (!injectGhastSelection(node)) {
                 LogUtils.getLogger().warn("Crypt Library: missing or ambiguous RevelationFix 4.9 ghast hooks on {}, retaining SummonSap", node.name);
             }
         } else if (SPELL_MIXIN.equals(mixin)) {
+            injectWandCheck(node, false);
             // 保留原生减半、乘法、取整及 RevelationFix 在返回前的时长修正。
             // 栈顶为 getCastingSpeed 的 double 倍率，追加当前法术和施法者，仍返回 double。
             var patch = new InsnList();
@@ -84,6 +95,7 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
             insertAfterUniqueCall(node, "castDuration", "(" + CASTER + STACK + ")I", Opcodes.INVOKESTATIC,
                     "com/Polarice3/Goety/init/ModAttributes", "getCastingSpeed", "(" + CASTER + ")D", patch, 2);
         } else if (CONDITION_MIXIN.equals(mixin)) {
+            injectWandCheck(node, true);
             // Goety 2.5.62.2 仅在这里保留纯条件结果，cannotCast 返回时已合并冷却。
             var patch = new InsnList();
             for (int slot = 1; slot <= 3; slot++) {
@@ -173,6 +185,57 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
             return;
         }
         LogUtils.getLogger().warn("Crypt Library: missing SummonSap default on {}, retaining original", node.name);
+    }
+
+    // Goety 2.5.62.2 的这两个接点位于接口内，没有 Forge 回调。复用接口标记 Mixin，
+    // 只补 resolveFocus 的判型及 typeStaff 的原生末尾结果，保留启示录在方法头的提前成功。
+    private static void injectWandCheck(ClassNode node, boolean focus) {
+        String name = focus ? "resolveFocus" : "typeStaff";
+        String desc = focus ? "(" + STACK + CASTER + ")" + STACK : "(" + STACK + SCHOOL + ")Z";
+        for (var method : node.methods) {
+            if (!method.name.equals(name) || !method.desc.equals(desc)
+                    || ((method.access & Opcodes.ACC_STATIC) != 0) != focus) continue;
+            var code = method.instructions;
+            org.objectweb.asm.tree.AbstractInsnNode anchor = null;
+            int count = 0;
+            for (var insn : code) {
+                if (focus && insn instanceof TypeInsnNode check && check.getOpcode() == Opcodes.INSTANCEOF
+                        && WAND.equals(check.desc)) {
+                    anchor = check;
+                    count++;
+                } else if (!focus && insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEINTERFACE
+                        && "java/util/List".equals(call.owner) && "contains".equals(call.name)
+                        && "(Ljava/lang/Object;)Z".equals(call.desc)) {
+                    anchor = call;
+                    count++;
+                }
+            }
+            if (count != 1 || anchor == null) break;
+            var patch = new InsnList();
+            patch.add(new VarInsnNode(Opcodes.ALOAD, focus ? 0 : 1));
+            if (focus) {
+                patch.add(new MethodInsnNode(Opcodes.INVOKESTATIC, WAND_REGISTRY, "acceptFocus",
+                        "(Z" + STACK + ")Z", false));
+                code.insert(anchor, patch);
+            } else {
+                // contains 只在真实 IWand 分支执行，必须在两分支汇合后才补充代理派系。
+                InsnNode result = null;
+                for (var next = anchor.getNext(); next != null; next = next.getNext()) {
+                    if (next instanceof InsnNode ret && ret.getOpcode() == Opcodes.IRETURN) {
+                        if (result != null) throw new IllegalStateException("Ambiguous ISpell.typeStaff return");
+                        result = ret;
+                    }
+                }
+                if (result == null) break;
+                patch.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                patch.add(new MethodInsnNode(Opcodes.INVOKESTATIC, WAND_REGISTRY, "matches",
+                        "(Z" + STACK + SCHOOL + ")Z", false));
+                code.insertBefore(result, patch);
+            }
+            method.maxStack += focus ? 1 : 2;
+            return;
+        }
+        throw new IllegalStateException("Missing or ambiguous Goety 2.5.62.2 hook: " + node.name + "." + name + desc);
     }
 
     // 两个接口默认方法都只接受唯一匹配。若其他转换改变调用次数，保留原有指令。
