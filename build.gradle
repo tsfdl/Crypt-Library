@@ -69,7 +69,19 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching('META-INF/mods.toml') { expand props }
 }
 
-tasks.named('jar', Jar).configure {
+// 两种产物均附许可证。旧版增量构建可能在资源输出目录中残留迁移前的英文资源包。
+tasks.withType(Jar).configureEach {
     from('LICENSE')
+    exclude 'illager_language/**'
+}
+
+tasks.named('jar', Jar).configure {
+    archiveClassifier.set('slim')
     finalizedBy 'reobfJar'
+}
+
+// 仅将内嵌 MixinExtras 的完整包输出到分发目录，重混淆沿用 ForgeGradle 的 reobfJarJar。
+tasks.named('jarJar', Jar).configure {
+    archiveClassifier.set('')
+    destinationDirectory.set(layout.buildDirectory.dir('release'))
 }
