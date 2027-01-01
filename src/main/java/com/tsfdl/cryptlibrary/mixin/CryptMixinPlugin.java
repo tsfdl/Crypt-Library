@@ -37,6 +37,8 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
     private static final String LEVEL = "Lnet/minecraft/server/level/ServerLevel;";
     private boolean hasRevelationFix;
     private boolean supportsGhastSelection;
+    private static final String FINESSE_PACKAGE = "com.tsfdl.cryptlibrary.compat.goety_finesse.mixin";
+    private boolean supportsFinesse;
     private static final String CONDITION_MIXIN =
             "com.tsfdl.cryptlibrary.mixin.common.spell.casting.WandConditionMixin";
     private static final String CONDITION_EVENT =
@@ -53,6 +55,15 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
+        if (FINESSE_PACKAGE.equals(mixinPackage)) {
+            var file = LoadingModList.get().getModFileById("goety_finesse");
+            supportsFinesse = file != null && file.getMods().stream().anyMatch(mod ->
+                    "goety_finesse".equals(mod.getModId()) && "1.17.5".equals(mod.getVersion().toString()));
+            if (file != null && !supportsFinesse) {
+                LogUtils.getLogger().warn("Crypt Library: skipping unverified Goety Finesse wand hooks");
+            }
+            return;
+        }
         // RevelationFix 4.9 在 Mixin 前替换四类 ISpell 调用。只切换这四个阶段，
         // 余额、条件和目标检查仍走 Goety，不能放宽原生注入的匹配次数。
         var fix = LoadingModList.get().getModFileById("revelationfix");
@@ -69,6 +80,7 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.startsWith(FINESSE_PACKAGE + ".")) return supportsFinesse;
         if (GHAST_MIXIN.equals(mixin)) return supportsGhastSelection;
         return !hasRevelationFix || !CAST_MIXIN.equals(mixin);
     }
@@ -218,7 +230,7 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
                         "(Z" + STACK + ")Z", false));
                 code.insert(anchor, patch);
             } else {
-                // contains 只在真实 IWand 分支执行，必须在两分支汇合后才补充代理派系。
+                // 非 IWand 在 contains 前就已短路。仅在汇合后补代理，不重复解析真实魔杖。
                 InsnNode result = null;
                 for (var next = anchor.getNext(); next != null; next = next.getNext()) {
                     if (next instanceof InsnNode ret && ret.getOpcode() == Opcodes.IRETURN) {
@@ -228,7 +240,7 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
                 }
                 if (result == null) break;
                 patch.add(new VarInsnNode(Opcodes.ALOAD, 2));
-                patch.add(new MethodInsnNode(Opcodes.INVOKESTATIC, WAND_REGISTRY, "matches",
+                patch.add(new MethodInsnNode(Opcodes.INVOKESTATIC, WAND_REGISTRY, "matchesProxy",
                         "(Z" + STACK + SCHOOL + ")Z", false));
                 code.insertBefore(result, patch);
             }

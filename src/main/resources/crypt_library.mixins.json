@@ -19,6 +19,7 @@
     "common.entity.compatibility.ObsidianMonolithEfficiencyMixin",
     "common.item.equipment.compatibility.OffhandStaffMixin",
     "common.item.equipment.compatibility.OminousCharmActivateMixin",
+    "common.item.equipment.compatibility.OminousCharmEffectMixin",
     "common.item.equipment.compatibility.WandBindingMixin",
     "common.item.equipment.compatibility.WandCastingMixin",
     "common.item.equipment.compatibility.WandCircleMixin",

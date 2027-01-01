@@ -11,6 +11,7 @@ mixin {
     config 'crypt_library.mixins.json'
     // 兼容注入使用独立包，避免将普通 compat 类纳入 Mixin 专用包。
     config 'crypt_library.revelationfix.mixins.json'
+    config 'crypt_library.goety_finesse.mixins.json'
 }
 
 group = mod_group_id
@@ -18,9 +19,18 @@ version = mod_version
 base { archivesName = mod_id }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
+// ModLauncher 在游戏模块之前发现服务，不能把引导类和 main 放在同一模块。
+// 只使用当前 Forge 已提供的 ModLauncher、ForgeSPI 和 ASM，不将游戏类打入引导层。
+sourceSets {
+    factionBootstrap {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+
 minecraft {
     mappings channel: 'official', version: minecraft_version
     copyIdeResources = true
+    enableIdeaPrepareRuns = true
     runs {
         configureEach {
             workingDirectory project.file("run/${name}")
@@ -69,7 +79,7 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching('META-INF/mods.toml') { expand props }
 }
 
-// 两种产物均附许可证。旧版增量构建可能在资源输出目录中残留迁移前的英文资源包。
+// 所有产物均附许可证。旧版增量构建可能在资源输出目录中残留迁移前的英文资源包。
 tasks.withType(Jar).configureEach {
     from('LICENSE')
     exclude 'illager_language/**'
@@ -80,8 +90,52 @@ tasks.named('jar', Jar).configure {
     finalizedBy 'reobfJar'
 }
 
-// 仅将内嵌 MixinExtras 的完整包输出到分发目录，重混淆沿用 ForgeGradle 的 reobfJarJar。
-tasks.named('jarJar', Jar).configure {
+// Forge 的目录发现器只接受 JAR。开发环境由 ForgeGradle 提供 main，只准备对应侧的引导服务。
+// 固定文件名避免版本递增时重复加载。移除派系转换服务时一并移除这两项准备任务。
+['Client', 'Server'].each { side ->
+    def bootstrap = tasks.register("prepare${side}FactionBootstrap", Jar) {
+        from sourceSets.factionBootstrap.output
+        archiveFileName.set("${mod_id}-faction-bootstrap.jar")
+        destinationDirectory.set(layout.projectDirectory.dir("run/${side.toLowerCase(Locale.ROOT)}/mods"))
+        manifest.attributes('Automatic-Module-Name': 'com.tsfdl.cryptlibrary.bootstrap')
+    }
+    tasks.matching { it.name == "prepareRun${side}" || it.name == "prepareRun${side}Compile" }.configureEach {
+        dependsOn bootstrap
+    }
+}
+
+// 内层保留原有 Mixin 配置、refmap 和 MixinExtras，由 ForgeGradle 完成重混淆。
+def gameMod = tasks.named('jarJar', Jar) {
+    archiveClassifier.set('game')
+    destinationDirectory.set(layout.buildDirectory.dir('jarjar'))
+}
+
+// 普通编译类路径无法读取内嵌模组。为附属的 compileOnly 单独提供开发映射下的公共类，
+// 不带模组入口、服务或运行资源。若恢复单层发行结构，可移除此任务及 distributionJar 的依赖。
+def apiJar = tasks.register('apiJar', Jar) {
+    group = 'build'
+    description = '生成附属编译专用的 API 包，不放入 mods。'
+    from(sourceSets.main.output.classesDirs) {
+        include 'com/tsfdl/cryptlibrary/api/**/*.class'
+        include 'com/tsfdl/cryptlibrary/compat/*/api/**/*.class'
+    }
+    archiveClassifier.set('api')
+    destinationDirectory.set(layout.buildDirectory.dir('api'))
+}
+
+// 外层仅用于服务发现。内层路径须与 FactionModLocator 一致，避免 Forge 重复发现本体。
+def distributionJar = tasks.register('distributionJar', Jar) {
+    group = 'build'
+    description = '生成玩家运行包及独立的附属编译包。'
+    dependsOn 'reobfJarJar', apiJar
+    from sourceSets.factionBootstrap.output
+    from(gameMod.flatMap { it.archiveFile }) {
+        into 'META-INF/crypt-library'
+        rename { 'game-mod.jar' }
+    }
+    manifest.attributes('Automatic-Module-Name': 'com.tsfdl.cryptlibrary.bootstrap')
     archiveClassifier.set('')
     destinationDirectory.set(layout.buildDirectory.dir('release'))
 }
+
+tasks.named('assemble') { dependsOn distributionJar }

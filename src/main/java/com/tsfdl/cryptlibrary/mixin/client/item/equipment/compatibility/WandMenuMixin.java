@@ -10,7 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 只让轮盘读写本体的预约聚晶，保留菜单、锁定提示、槽位及两个原生切换包。
+// 轮盘经 IWand 读取代理的独立实体槽或预约聚晶，保留原生菜单、锁定提示和切换包。
 @Mixin(FocusRadialMenuScreen.class)
 abstract class WandMenuMixin {
     @WrapOperation(method = {"hasNoFocus(Lnet/minecraft/world/entity/player/Player;)Z"},
@@ -20,7 +20,7 @@ abstract class WandMenuMixin {
         return WandUse.selectFocus(player, original);
     }
 
-    // 代理装备没有旧实体聚晶槽，不能让轮盘读取它自己的 ITEM_HANDLER。
+    // hasNoFocus 已先通过 findFocus 检查独立槽。禁止把装备自己的 ITEM_HANDLER 当作聚晶槽。
     @WrapOperation(method = "hasSocketedItem(Lnet/minecraft/world/entity/player/Player;)Z",
             at = @At(value = "INVOKE", target = "Lcom/Polarice3/Goety/utils/WandUtil;findWand(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/item/ItemStack;"),
             remap = false, require = 1, allow = 1)

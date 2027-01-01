@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "mixinextras": { "minVersion": "0.5.5" },
+  "package": "com.tsfdl.cryptlibrary.compat.goety_finesse.mixin",
+  "plugin": "com.tsfdl.cryptlibrary.mixin.CryptMixinPlugin",
+  "refmap": "crypt_library.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "common.item.equipment.compatibility.FinesseReservationMixin",
+    "common.item.equipment.compatibility.FinesseWandFinderMixin",
+    "common.item.equipment.compatibility.FinesseWandBagMixin",
+    "common.item.equipment.compatibility.FinesseOpenBagMixin"
+  ],
+  "client": [
+    "client.item.equipment.compatibility.FinesseRadialSlotMixin",
+    "client.item.equipment.compatibility.FinesseRadialActionMixin"
+  ]
+}

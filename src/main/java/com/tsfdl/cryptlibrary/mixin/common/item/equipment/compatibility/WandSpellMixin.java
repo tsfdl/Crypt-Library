@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-// 原生 rightStaff 的 IWand 查询没有栈参数。保留本体及启示录的成功结果，仅补漏掉的动态派系。
+// Forge 没有 rightStaff 回调。真实 IWand 已在无参查询处处理，仅补未进入该分支的代理装备。
 @Mixin(Spell.class)
 abstract class WandSpellMixin {
     private static final String ITEM = "Lnet/minecraft/world/item/ItemStack;getItem()Lnet/minecraft/world/item/Item;";
@@ -20,8 +20,8 @@ abstract class WandSpellMixin {
     @ModifyReturnValue(method = "rightStaff(Lnet/minecraft/world/item/ItemStack;)Z",
             at = @At("TAIL"), remap = false, require = 1, allow = 1)
     private boolean cryptLibrary$school(boolean original, ItemStack stack) {
-        if (original || !WandRegistry.hasEntry(stack)) return original;
-        return WandRegistry.matches(false, stack, ((ISpell) this).getSpellType());
+        if (original || !WandRegistry.needsProxy(stack)) return original;
+        return WandRegistry.matchesProxy(false, stack, ((ISpell) this).getSpellType());
     }
 
     // 五处只使用接收者取得魔杖视觉高度。跳过第 5 次取物品的 NamelessStaff 专属判断。
