@@ -1,9 +1,9 @@
 package com.tsfdl.cryptlibrary.api.spell.casting;
 
 import com.Polarice3.Goety.api.magic.ISpell;
+import com.tsfdl.cryptlibrary.common.spell.casting.WandChecks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
 
 import java.util.Objects;
@@ -31,11 +31,10 @@ public abstract class WandConditionEvent extends Event {
     public ItemStack getWand() { return wand; }
     public ISpell getSpell() { return spell; }
 
+    /** 原生条件检查的接入点。事件构造和追加条件的内部状态不对监听器开放。 */
     public static boolean afterNativeCondition(boolean nativeResult, LivingEntity caster, ItemStack wand, ISpell spell) {
-        MinecraftForge.EVENT_BUS.post(new Checked(nativeResult, caster, wand, spell));
-        var gate = new Gate(nativeResult, caster, wand, spell);
-        MinecraftForge.EVENT_BUS.post(gate);
-        return nativeResult && gate.allowed;
+        return WandChecks.condition(new Checked(nativeResult, caster, wand, spell),
+                new Gate(nativeResult, caster, wand, spell), gate -> gate.allowed);
     }
 
     /** 只读通知，结果不包含冷却判定。 */

@@ -9,6 +9,7 @@ import com.tsfdl.cryptlibrary.common.item.equipment.compatibility.WandUse;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -48,7 +49,17 @@ abstract class WandBindingMixin {
         return tag != null && tag.hasUUID("BindToken") ? tag.getUUID("BindToken") : null;
     }
 
-    // 不放宽 migrateLegacyFocus，避免把原装备容器的第 0 槽当作旧聚晶。
+    // 卸载可选附属后仍需迁移。只允许已保存实体聚晶的代理通过杖判型。
+    // 原生方法先清空再转移，物品栏满时会丢出聚晶，因此在清空前等待空位。
+    @WrapOperation(method = "migrateLegacyFocus(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V",
+            at = @At(value = "INVOKE", target = ITEM, ordinal = 0, remap = true),
+            remap = false, require = 1, allow = 1)
+    private static Item cryptLibrary$migration(ItemStack stack, Operation<Item> original, Player player, ItemStack wand) {
+        Item item = original.call(stack);
+        if (stack != wand || !WandData.hasStoredFocus(stack) || player.getInventory().getFreeSlot() < 0) return item;
+        return WandUse.receiver(stack, item);
+    }
+
     @WrapOperation(method = {TOKEN, "addWandId(Ljava/util/Set;Lnet/minecraft/world/item/ItemStack;)V",
             "onTossed(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)V"},
             at = @At(value = "INVOKE", target = ITEM, ordinal = 0, remap = true),
@@ -62,6 +73,10 @@ abstract class WandBindingMixin {
             at = @At(value = "INVOKE", target = "Lcom/Polarice3/Goety/utils/WandUtil;findWand(Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/item/ItemStack;"),
             remap = false, require = 2, allow = 2)
     private static ItemStack cryptLibrary$selection(LivingEntity player, Operation<ItemStack> original) {
-        return WandUse.selectWand(player, original);
+        ItemStack selected = WandUse.selectWand(player, original);
+        // 槽内仍有待迁移的聚晶时，不允许同时建立第二份预约。
+        if (WandData.hasStoredFocus(selected) && player instanceof Player owner
+                && (owner.getInventory().getFreeSlot() < 0 || !WandData.canEditFocus(selected))) return ItemStack.EMPTY;
+        return selected;
     }
 }

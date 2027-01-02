@@ -1,9 +1,9 @@
 package com.tsfdl.cryptlibrary.api.spell.casting;
 
+import com.tsfdl.cryptlibrary.common.spell.casting.WandChecks;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
 
 /**
@@ -60,15 +60,10 @@ public abstract class WandBalanceEvent extends Event {
         public boolean isDenied() { return denied; }
     }
 
+    /** 原生余额检查的接入点。按需创建事件，保留私有构造方法。 */
     public static boolean decide(Player player, LivingEntity caster, ItemStack wand, int required, boolean nativeResult) {
-        boolean proxySupplied = false;
-        if (!nativeResult) {
-            var proxy = new ProxySupply(player, caster, wand, required);
-            MinecraftForge.EVENT_BUS.post(proxy);
-            proxySupplied = proxy.isAllowed();
-        }
-        var veto = new DenySupply(player, caster, wand, required, nativeResult, proxySupplied);
-        MinecraftForge.EVENT_BUS.post(veto);
-        return veto.getPreviousResult() && !veto.isDenied();
+        return WandChecks.balance(nativeResult,
+                () -> new ProxySupply(player, caster, wand, required),
+                supplied -> new DenySupply(player, caster, wand, required, nativeResult, supplied));
     }
 }

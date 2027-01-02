@@ -25,6 +25,8 @@ import org.jetbrains.annotations.Nullable;
  * 原物品决定何时使用魔杖功能。每个回调只转发一次，不要同时再调用 DarkWand。
  * 持续使用期间还须转发时长、动画、每刻使用、释放、完成和停止回调。
  * 已有 IWand 沿用其原生聚晶容器和同步方法。注册不会改变物品类型。
+ * 对已有 IWand，加载服务仅在无参调用能唯一追溯到 ItemStack.getItem() 时接入注册派系。
+ * 来源不明时沿用原结果。持有实际栈的接入方可直接使用本接口的带栈查询。
  */
 public interface WandProxy {
     /** 优先推荐普通派系。按实际栈动态计算，重复注册返回同一代理，普通派系取并集。 */
@@ -47,8 +49,9 @@ public interface WandProxy {
         WandRegistry.append(item, types);
     }
 
-    /** 无主派系时不从普通列表推断。 */
+    /** 无主派系时沿用原生单值，非 IWand 返回 null，不从普通列表推断。 */
     @Nullable SpellType getSpellType(ItemStack stack);
+    /** 合并原生列表、主派系和普通派系，按首次出现顺序去重。 */
     List<SpellType> getSpellTypes(ItemStack stack);
 
     InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand);

@@ -2,6 +2,7 @@ package com.tsfdl.cryptlibrary.common.item.equipment.compatibility;
 
 import com.Polarice3.Goety.common.items.handler.SoulUsingItemHandler;
 import com.tsfdl.cryptlibrary.CryptLibrary;
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.Direction;
@@ -20,8 +21,9 @@ import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import org.jetbrains.annotations.Nullable;
 
-/** 杖侧持久数据随原栈同步，临时解析缓存既不序列化也不占用装备的 ITEM_HANDLER。 */
+/** 实体聚晶随装备标签保存和同步。预约的解析结果只在内存中，不占用装备的 ITEM_HANDLER。 */
 public final class WandData {
+    private static final String STORED_FOCUS = "StoredFocus";
     private static final ResourceLocation KEY = new ResourceLocation(CryptLibrary.MOD_ID, "wand");
     private static final Capability<Cache> CACHE = CapabilityManager.get(new CapabilityToken<>() {});
     private static final Map<ItemStack, Cache> EARLY = new WeakHashMap<>();
@@ -53,25 +55,101 @@ public final class WandData {
         }
     }
 
-    // 代理只保存解析结果，不存实体聚晶。不能让缓存通过 handler 反向强引用早期栈。
-    private static final class Cache extends SoulUsingItemHandler {
-        Cache() {
+    private static final class Cache {
+        private FocusSlot slot;
+
+        FocusSlot handler(ItemStack stack) {
+            if (slot == null) slot = new FocusSlot(stack);
+            slot.refresh(stack);
+            return slot;
+        }
+    }
+
+    // EARLY 使用弱键，处理器也不能反向持有宿主。聚晶槽与原装备的物品容器始终分离。
+    private static final class FocusSlot extends SoulUsingItemHandler {
+        private final WeakReference<ItemStack> owner;
+        @Nullable
+        private CompoundTag snapshot;
+        private boolean unreadable;
+
+        FocusSlot(ItemStack owner) {
             super(ItemStack.EMPTY);
+            this.owner = new WeakReference<>(owner);
+        }
+
+        void refresh(ItemStack stack) {
+            CompoundTag saved = storedFocus(stack);
+            if (saved == snapshot) return;
+            // 同一物品栈收到新的同步标签时，从该标签重建。反序列化不能触发回写。
+            ItemStack focus = saved == null ? ItemStack.EMPTY : ItemStack.of(saved.copy());
+            // 缺少聚晶所属模组时保留原始数据，不把加载失败当成取出操作。
+            unreadable = saved != null && (focus.isEmpty() || !isItemValid(0, focus));
+            stacks.set(0, unreadable ? ItemStack.EMPTY : focus);
+            snapshot = saved;
         }
 
         @Override
         protected void onContentsChanged(int slot) {
-            // 原实现会向宿主根标签写 goety-dirty，缓存没有需要同步的实体槽。
+            ItemStack stack = owner.get();
+            if (stack != null && WandRegistry.needsProxy(stack)) save(stack);
+        }
+
+        void save(ItemStack stack) {
+            // 旧的处理器不得覆盖已经由服务器同步或被另一操作替换的标签。
+            if (unreadable || snapshot != storedFocus(stack)) return;
+            ItemStack focus = getSlot();
+            if (focus.isEmpty()) {
+                if (snapshot != null) {
+                    write(stack, stack.getOrCreateTag()).remove(STORED_FOCUS);
+                    snapshot = null;
+                }
+                return;
+            }
+            CompoundTag saved = focus.save(new CompoundTag());
+            if (saved.equals(snapshot)) return;
+            write(stack, stack.getOrCreateTag()).put(STORED_FOCUS, saved);
+            snapshot = saved;
         }
     }
 
     public static SoulUsingItemHandler handler(ItemStack stack) {
+        return cache(stack).handler(stack);
+    }
+
+    // 某些附属取消 setResolvedFocus，不能靠设置空栈清除旧引用。实体槽仍由装备标签重建。
+    public static void clearReservationCache(ItemStack stack) {
+        Cache cache = cache(stack);
+        if (cache.slot != null && cache.slot.getSlot().isEmpty()) cache.slot = null;
+    }
+
+    private static Cache cache(ItemStack stack) {
         Cache cache = stack.getCapability(CACHE).orElse(null);
         if (cache != null) return cache;
         // 物品注册前已构造的栈无法补挂 Capability。只为实际使用的早期栈保留弱键缓存。
         synchronized (EARLY) {
             return EARLY.computeIfAbsent(stack, ignored -> new Cache());
         }
+    }
+
+    @Nullable
+    private static CompoundTag storedFocus(ItemStack stack) {
+        CompoundTag data = read(stack, stack.getTag());
+        return data != null && data.get(STORED_FOCUS) instanceof CompoundTag saved ? saved : null;
+    }
+
+    public static boolean hasStoredFocus(ItemStack stack) {
+        return WandRegistry.needsProxy(stack) && storedFocus(stack) != null;
+    }
+
+    public static boolean canEditFocus(ItemStack stack) {
+        return !hasStoredFocus(stack) || !cache(stack).handler(stack).unreadable;
+    }
+
+    // 聚晶自身的 tick 和法术能直接修改 NBT，此时 ItemStackHandler 不会收到换槽通知。
+    static void flush(ItemStack stack) {
+        if (!hasStoredFocus(stack)) return;
+        FocusSlot slot = cache(stack).slot;
+        if (slot != null) slot.save(stack);
     }
 
     @Nullable

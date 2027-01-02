@@ -69,11 +69,13 @@ public final class WandUse {
 
     public static Scope enter(@Nullable LivingEntity caster, ItemStack stack) {
         Call previous = CALL.get();
-        if (caster != null && WandRegistry.needsProxy(stack)) CALL.set(new Call(caster, stack));
+        boolean proxy = caster != null && WandRegistry.needsProxy(stack);
+        if (proxy) CALL.set(new Call(caster, stack));
         else CALL.remove();
         return () -> {
             if (previous == null) CALL.remove();
             else CALL.set(previous);
+            if (proxy && !caster.level().isClientSide) WandData.flush(stack);
         };
     }
 
