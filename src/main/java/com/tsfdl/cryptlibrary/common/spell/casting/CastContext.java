@@ -2,6 +2,8 @@ package com.tsfdl.cryptlibrary.common.spell.casting;
 
 import com.Polarice3.Goety.api.magic.ISpell;
 import com.Polarice3.Goety.common.magic.SpellStat;
+import com.tsfdl.cryptlibrary.common.spell.summon.variant.SummonSelectionContext;
+import com.tsfdl.cryptlibrary.common.spell.summon.variant.UndeadSelection;
 import java.util.IdentityHashMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +18,9 @@ public final class CastContext {
     private final ItemStack wand;
     private final ISpell spell;
     private final SpellStat stats;
+    private SummonSelectionContext.Plan selection;
+    private boolean startedSelection;
+    private UndeadSelection undead;
     private IdentityHashMap<LivingEntity, Boolean> notified;
     private boolean selectingGhast;
     private LivingEntity ghastCandidate;
@@ -26,6 +31,39 @@ public final class CastContext {
         this.wand = wand;
         this.spell = spell;
         this.stats = stats;
+        this.selection = SummonSelectionContext.take(caster, wand, spell);
+    }
+
+    /** 只允许实际派发的同一法术领取一次，嵌套调用不得复用外层批次。 */
+    public static CastContext claimSelection(ServerLevel level, LivingEntity caster, ItemStack wand, ISpell spell) {
+        var active = CURRENT.get();
+        if (active == null || active.startedSelection || active.level != level || active.caster != caster
+                || active.wand != wand || active.spell != spell) return null;
+        active.startedSelection = true;
+        return active;
+    }
+
+    /** HEAD 接管前只读查询，批次仍由原法术循环领取。 */
+    public static boolean hasSpecial(ServerLevel level, LivingEntity caster, ItemStack wand, ISpell spell) {
+        var active = CURRENT.get();
+        return active != null && !active.startedSelection && active.level == level && active.caster == caster
+                && active.wand == wand && active.spell == spell && active.selection != null
+                && active.selection.special() != null;
+    }
+
+    public void bindUndead(UndeadSelection batch) {
+        undead = batch;
+    }
+
+    public static UndeadSelection undead() {
+        var cast = CURRENT.get();
+        return cast == null ? null : cast.undead;
+    }
+
+    public SummonSelectionContext.Plan takeSelection() {
+        var result = selection;
+        selection = null;
+        return result;
     }
 
     public static Scope enter(ServerLevel level, LivingEntity caster, ItemStack wand, ISpell spell, SpellStat stats) {
@@ -45,6 +83,7 @@ public final class CastContext {
         return () -> {
             if (next != null) {
                 next.notified = null;
+                next.undead = null;
                 next.clearGhastSelection();
             }
             if (previous == null) CURRENT.remove();

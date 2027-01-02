@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "mixinextras": {
+    "minVersion": "0.5.5"
+  },
+  "package": "com.tsfdl.cryptlibrary.compat.goetyawaken.mixin",
+  "plugin": "com.tsfdl.cryptlibrary.mixin.CryptMixinPlugin",
+  "refmap": "crypt_library.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "common.spell.summon.creeper.spell.CreeperSpellMixin",
+    "common.spell.summon.silverfish.spell.InfestationSpellMixin",
+    "common.spell.summon.silverfish.spell.InfestationEggMixin",
+    "common.spell.summon.sprite.spell.SpritesMixin",
+    "common.spell.summon.sprite.spell.SpriteLoadMixin"
+  ],
+  "client": [
+    "client.spell.summon.sprite.spell.SpriteTextureMixin"
+  ]
+}

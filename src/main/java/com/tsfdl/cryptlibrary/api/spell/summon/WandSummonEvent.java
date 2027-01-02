@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.Event;
 
 /**
- * Goety 2.5.62.2 服务端魔杖直接召唤的同步通知，不可取消。按 Forge 事件优先级处理。
+ * Goety 2.5.62.3 服务端魔杖直接召唤的同步通知，不可取消。按 Forge 事件优先级处理。
  * 通知发生在原生召唤流程中，不能据此认定最终入世界成功。不得跨回调持有游戏对象。
  * 每个实体在一次 SpellResult 内最多通知一次。无匹配施法上下文时不发布。
  */
@@ -33,6 +33,9 @@ public final class WandSummonEvent extends Event {
 
     /** 常规召唤与幻翼取该接点实际强效，SummonSap 补充路径只取该次 SpellStat 的强效。 */
     public int getPotency() { return data.potency; }
+
+    /** 仅在当前通知内操作寿命，不对外暴露仆从实体。 */
+    public SummonLifespan lifespan() { return new SummonLifespan(data::target); }
 
     /** 按原版合并规则添加效果副本，不改变实体基础属性。 */
     public void addBuff(MobEffectInstance effect) {

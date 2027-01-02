@@ -6,12 +6,38 @@ plugins {
 
 jarJar.enable()
 
+// Mixin 0.8.5 无法沿 WorldlyContainer 继续查找 Container.setItem。
+// 仅为灵魂修补器补充这一条映射。处理器能直接解析父接口后可移除该任务及其接线。
+def mcpToSrg = tasks.named('createMcpToSrg').flatMap { it.output }
+def soulMenderMappings = layout.buildDirectory.file('mappings/soul-mender.tsrg')
+def generateSoulMenderMappings = tasks.register('generateSoulMenderMappings') {
+    inputs.file(mcpToSrg)
+    outputs.file(soulMenderMappings)
+    doLast {
+        def mappings = net.minecraftforge.srgutils.IMappingFile.load(mcpToSrg.get().asFile)
+        def descriptor = '(ILnet/minecraft/world/item/ItemStack;)V'
+        def mapped = mappings.getClass('net/minecraft/world/Container')?.getMethod('setItem', descriptor)?.mapped
+        if (!mapped) {
+            throw new GradleException("找不到 Container.setItem${descriptor} 的发行映射")
+        }
+        def owner = 'com/Polarice3/Goety/common/blocks/entities/SoulMenderBlockEntity'
+        soulMenderMappings.get().asFile.setText("${owner} ${owner}\n\tsetItem ${descriptor} ${mapped}\n", 'UTF-8')
+    }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    inputs.files(generateSoulMenderMappings).withPropertyName('soulMenderMappings')
+}
+
 mixin {
     add sourceSets.main, 'crypt_library.refmap.json'
+    extraMappings soulMenderMappings
     config 'crypt_library.mixins.json'
     // 兼容注入使用独立包，避免将普通 compat 类纳入 Mixin 专用包。
     config 'crypt_library.revelationfix.mixins.json'
     config 'crypt_library.goety_finesse.mixins.json'
+    config 'crypt_library.goetyominous.mixins.json'
+    config 'crypt_library.goetyawaken.mixins.json'
 }
 
 group = mod_group_id
@@ -73,7 +99,7 @@ tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 tasks.named('processResources', ProcessResources).configure {
     def props = [mod_id: mod_id, mod_version: mod_version, minecraft_version: minecraft_version,
-                 forge_version: forge_version, goety_version: goety_version]
+                 forge_version: forge_version, goety_min_version: goety_min_version]
     inputs.properties props
     filteringCharset = 'UTF-8'
     filesMatching('META-INF/mods.toml') { expand props }

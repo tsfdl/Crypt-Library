@@ -41,7 +41,7 @@ public final class SummonData {
         summoned = null;
     }
 
-    private LivingEntity target() {
+    public LivingEntity target() {
         if (summoned == null) throw new IllegalStateException("Summon callback has finished");
         return summoned;
     }

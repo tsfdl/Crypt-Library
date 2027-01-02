@@ -1,6 +1,14 @@
 package com.tsfdl.cryptlibrary.mixin;
 
 import com.mojang.logging.LogUtils;
+import com.tsfdl.cryptlibrary.coremod.patch.DirectSpellPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.SummonLoopPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.SummonLoopPatch.Layout;
+import com.tsfdl.cryptlibrary.coremod.patch.SlimeBlockPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.UndeadEnvironmentPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.UndeadSpellPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.StationVariantPatch;
+import com.tsfdl.cryptlibrary.coremod.patch.WraithVariantPatch;
 import com.tsfdl.cryptlibrary.coremod.patch.PrisonerMiningPatch;
 import java.util.List;
 import java.util.Set;
@@ -80,6 +88,12 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.startsWith("com.tsfdl.cryptlibrary.compat.goetyominous.mixin.")) {
+            return LoadingModList.get().getModFileById("goetyominous") != null;
+        }
+        if (mixin.startsWith("com.tsfdl.cryptlibrary.compat.goetyawaken.mixin.")) {
+            return LoadingModList.get().getModFileById("goetyawaken") != null;
+        }
         if (mixin.startsWith(FINESSE_PACKAGE + ".")) return supportsFinesse;
         if (GHAST_MIXIN.equals(mixin)) return supportsGhastSelection;
         return !hasRevelationFix || !CAST_MIXIN.equals(mixin);
@@ -87,8 +101,53 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-        if (PRISONER_MIXIN.equals(mixin)) {
+        if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.OwnedLifespanMixin".equals(mixin)) {
+            String owned = "com/Polarice3/Goety/api/entities/IOwned";
+            var patch = new InsnList();
+            patch.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            patch.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                    "com/tsfdl/cryptlibrary/common/spell/summon/LifespanControl", "shouldTick", "(ZL" + owned + ";)Z", false));
+            insertAfterUniqueCall(node, "ownedTick", "()V", Opcodes.INVOKEINTERFACE,
+                    owned, "hasLifespan", "()Z", patch, 1);
+        } else if ("com.tsfdl.cryptlibrary.compat.goetyominous.mixin.common.spell.summon.spider.spell.SpiderSpellMixin".equals(mixin)) {
+            SummonLoopPatch.apply(node, new Layout(7, 8, 9, "spider/SpiderServant", List.of("SpiderServant",
+                    "WebSpiderServant", "BoneSpiderServant", "IcySpiderServant", "CaveSpiderServant", "CrimsonSpiderServant",
+                    "IcySpiderServant", "WebSpiderServant", "CaveSpiderServant", "BoneSpiderServant", "CrimsonSpiderServant"), 5));
+        } else if ("com.tsfdl.cryptlibrary.compat.goetyominous.mixin.common.spell.summon.block_monster.spell.RedstoneSpellMixin".equals(mixin)) {
+            SummonLoopPatch.apply(node, new Layout(9, 10, 11, "Summoned", List.of("GraveCube", "RedstoneCube"), 0));
+        } else if ("com.tsfdl.cryptlibrary.compat.goetyawaken.mixin.common.spell.summon.creeper.spell.CreeperSpellMixin".equals(mixin)) {
+            SummonLoopPatch.apply(node, new Layout(7, 11, 15, "Summoned", List.of("StatueCreeper",
+                    "PoisonousPotatoCreeperServant", "JITBZombieServant", "SpiderCreeder", "IceCreeperServant", "CreeperServant"), 0));
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.sprite.spell.SpriteSpellMixin".equals(mixin)) {
+            if (LoadingModList.get().getModFileById("goetyawaken") == null
+                    || com.tsfdl.cryptlibrary.compat.goetyawaken.common.spell.summon.sprite.spell.SpriteCastingPatch.apply(node)) {
+                SummonLoopPatch.apply(node, new Layout(7, 8, 10, "SpriteMob", List.of("SpriteMob"), 0));
+            }
+        } else if (mixin.equals("com.tsfdl.cryptlibrary.compat.goetyawaken.mixin.common.spell.summon.silverfish.spell.InfestationSpellMixin")
+                || mixin.equals("com.tsfdl.cryptlibrary.compat.goetyawaken.mixin.common.spell.summon.silverfish.spell.InfestationEggMixin")) {
+            com.tsfdl.cryptlibrary.compat.goetyawaken.common.spell.summon.silverfish.spell.EggPatch.apply(node);
+        } else if (mixin.equals("com.tsfdl.cryptlibrary.compat.goetyawaken.mixin.common.spell.summon.sprite.spell.SpritesMixin")) {
+            com.tsfdl.cryptlibrary.compat.goetyawaken.common.spell.summon.sprite.spell.SpriteSavePatch.apply(node);
+        } else if (mixin.equals("com.tsfdl.cryptlibrary.compat.goetyominous.mixin.common.spell.summon.small_beast.station.WolfTotemMixin")) {
+            com.tsfdl.cryptlibrary.compat.goetyominous.common.spell.summon.small_beast.station.WolfTotemPatch.apply(node);
+        } else if (mixin.equals("com.tsfdl.cryptlibrary.compat.goetyominous.mixin.common.spell.summon.small_beast.special.WolfHooksMixin")) {
+            com.tsfdl.cryptlibrary.compat.goetyominous.common.spell.summon.small_beast.special.WolfHooksPatch.apply(node);
+        } else if (PRISONER_MIXIN.equals(mixin)) {
             PrisonerMiningPatch.apply(node);
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.small_beast.spell.HuntingSpellMixin".equals(mixin)
+                || "com.tsfdl.cryptlibrary.mixin.common.spell.summon.large_beast.spell.MaulingSpellMixin".equals(mixin)
+                || "com.tsfdl.cryptlibrary.mixin.common.spell.summon.variant.DirectSpellMixin".equals(mixin)) {
+            DirectSpellPatch.apply(node);
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.slime.special.SlimeBlockMixin".equals(mixin)) {
+            SlimeBlockPatch.apply(node);
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.variant.UndeadSpellMixin".equals(mixin)) {
+            if (WraithVariantPatch.SPELL.equals(node.name)) WraithVariantPatch.applySpell(node);
+            else UndeadSpellPatch.apply(node);
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.variant.UndeadEnvironmentMixin".equals(mixin)) {
+            if (WraithVariantPatch.WRAITH.equals(node.name)) WraithVariantPatch.applyEnvironment(node);
+            else UndeadEnvironmentPatch.apply(node);
+        } else if ("com.tsfdl.cryptlibrary.mixin.common.spell.summon.station.StationVariantMixin".equals(mixin)) {
+            StationVariantPatch.apply(node);
         } else if (SUMMON_MIXIN.equals(mixin)) {
             injectSummonSap(node);
         } else if (GHAST_MIXIN.equals(mixin)) {
@@ -117,6 +176,18 @@ public final class CryptMixinPlugin implements IMixinConfigPlugin {
                     "(Z" + ARGUMENTS + ")Z", false));
             insertAfterUniqueCall(node, "cannotCast", "(" + ARGUMENTS + ")Z", Opcodes.INVOKEINTERFACE,
                     SPELL, "conditionsMet", CONDITION, patch, 3);
+            // 同一处唯一调用传入真实杖栈，返回值仍交给上面的条件事件。
+            for (var method : node.methods) {
+                if (!"cannotCast".equals(method.name) || !("(" + ARGUMENTS + ")Z").equals(method.desc)
+                        || (method.access & Opcodes.ACC_STATIC) != 0) continue;
+                var call = uniqueCall(method, Opcodes.INVOKEINTERFACE, SPELL, "conditionsMet", CONDITION);
+                if (call == null) break;
+                method.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, 2));
+                method.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "com/tsfdl/cryptlibrary/common/spell/summon/variant/SummonSelectionContext",
+                        "check", "(L" + SPELL + ";" + LEVEL + CASTER + STACK + ")Z", false));
+                break;
+            }
         }
     }
 
